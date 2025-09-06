@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medicine Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🩺 Medicine Tracker</h1>
+
+    <div class="form">
+      <input type="text" id="medName" placeholder="Medicine Name">
+      <input type="date" id="medExpiry">
+      <input type="number" id="medQty" placeholder="Quantity">
+      <button onclick="addMedicine()">Add Medicine</button>
+    </div>
+
+    <h2>Your Medicines</h2>
+    <ul id="medicineList"></ul>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
+<div class="container">
+  <h1>🩺 Medicine Tracker</h1>
+
+  <div class="form">
+    <input type="text" id="medName" placeholder="Medicine Name">
+    <input type="date" id="medExpiry">
+    <input type="number" id="medQty" placeholder="Quantity">
+    <button onclick="addMedicine()">Add / Update Medicine</button>
+  </div>
+
+  <input type="text" id="searchInput" placeholder="Search Medicine" onkeyup="searchMedicine()">
+
+  <h2>Your Medicines</h2>
+  <ul id="medicineList"></ul>
+</div>
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f7f7f7;
+  margin: 0;
+  padding: 0;
+}
+
+.container {
+  max-width: 600px;
+  margin: 40px auto;
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+h1, h2 {
+  text-align: center;
+  color: #2c3e50;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+input, button {
+  padding: 10px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background-color: #3498db;
+  color: white;
+  cursor: pointer;
+  border: none;
+  transition: 0.3s;
+}
+
+button:hover {
+  background-color: #2980b9;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  background: #ecf0f1;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 5px;
+}
+
+.expired {
+  background: #e74c3c !important;
+  color: white;
+}
+
+.expiring {
+  background: #f1c40f !important;
+  color: white;
+}
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f7f7f7;
+  margin: 0;
+  padding: 0;
+}
+
+.container {
+  max-width: 600px;
+  margin: 40px auto;
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+h1, h2 {
+  text-align: center;
+  color: #2c3e50;
+}
+
+.form, #searchInput {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+input, button {
+  padding: 10px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background-color: #3498db;
+  color: white;
+  cursor: pointer;
+  border: none;
+  transition: 0.3s;
+}
+
+button:hover {
+  background-color: #2980b9;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  background: #ecf0f1;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.expired {
+  background: #e74c3c !important;
+  color: white;
+}
+
+.expiring {
+  background: #f1c40f !important;
+  color: white;
+}
+
+.action-buttons button {
+  margin-left: 5px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+// Function to add medicine
+function addMedicine() {
+  const name = document.getElementById('medName').value;
+  const expiry = document.getElementById('medExpiry').value;
+  const quantity = document.getElementById('medQty').value;
+
+  if (!name || !expiry || !quantity) {
+    alert('Please fill all fields');
+    return;
+  }
+
+  let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+  medicines.push({ name, expiry, quantity });
+  localStorage.setItem('medicines', JSON.stringify(medicines));
+
+  document.getElementById('medName').value = '';
+  document.getElementById('medExpiry').value = '';
+  document.getElementById('medQty').value = '';
+
+  displayMedicines();
+}
+
+// Function to display medicines
+function displayMedicines() {
+  const list = document.getElementById('medicineList');
+  list.innerHTML = '';
+  let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+
+  const today = new Date().toISOString().split('T')[0];
+
+  medicines.forEach((med, index) => {
+    const li = document.createElement('li');
+    li.innerHTML = `${med.name} - Expiry: ${med.expiry} - Qty: ${med.quantity}`;
+
+    if (med.expiry < today) {
+      li.classList.add('expired');
+    } else {
+      const expiryDate = new Date(med.expiry);
+      const diffDays = Math.ceil((expiryDate - new Date()) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 7) {
+        li.classList.add('expiring');
+        notifyExpiry(med.name, diffDays);
+      }
+    }
+
+    list.appendChild(li);
+  });
+}
+
+// Function to notify user for expiring medicines
+function notifyExpiry(name, days) {
+  if (Notification.permission === "granted") {
+    new Notification(`Medicine Expiring Soon`, {
+      body: `${name} will expire in ${days} day(s)`,
+    });
+  }
+}
+
+// Request notification permission
+if ("Notification" in window) {
+  Notification.requestPermission();
+}
+
+// Initial display
+displayMedicines();
+let editIndex = null; // To track medicine being edited
+
+// Add or update medicine
+function addMedicine() {
+  const name = document.getElementById('medName').value;
+  const expiry = document.getElementById('medExpiry').value;
+  const quantity = document.getElementById('medQty').value;
+
+  if (!name || !expiry || !quantity) {
+    alert('Please fill all fields');
+    return;
+  }
+
+  let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+
+  if (editIndex !== null) {
+    // Update existing medicine
+    medicines[editIndex] = { name, expiry, quantity };
+    editIndex = null;
+  } else {
+    // Add new medicine
+    medicines.push({ name, expiry, quantity });
+  }
+
+  localStorage.setItem('medicines', JSON.stringify(medicines));
+
+  document.getElementById('medName').value = '';
+  document.getElementById('medExpiry').value = '';
+  document.getElementById('medQty').value = '';
+
+  displayMedicines();
+}
+
+// Display medicines
+function displayMedicines() {
+  const list = document.getElementById('medicineList');
+  list.innerHTML = '';
+  let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+
+  const today = new Date().toISOString().split('T')[0];
+
+  medicines.forEach((med, index) => {
+    const li = document.createElement('li');
+
+    const expiryDate = new Date(med.expiry);
+    const diffDays = Math.ceil((expiryDate - new Date()) / (1000 * 60 * 60 * 24));
+
+    if (med.expiry < today) li.classList.add('expired');
+    else if (diffDays <= 7) li.classList.add('expiring');
+
+    li.innerHTML = `
+      <span>${med.name} - Expiry: ${med.expiry} - Qty: ${med.quantity}</span>
+      <span class="action-buttons">
+        <button onclick="editMedicine(${index})">Edit</button>
+        <button onclick="deleteMedicine(${index})">Delete</button>
+      </span>
+    `;
+
+    list.appendChild(li);
+
+    if (diffDays <= 7 && diffDays > 0) notifyExpiry(med.name, diffDays);
+  });
+}
+
+// Edit medicine
+function editMedicine(index) {
+  let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+  document.getElementById('medName').value = medicines[index].name;
+  document.getElementById('medExpiry').value = medicines[index].expiry;
+  document.getElementById('medQty').value = medicines[index].quantity;
+  editIndex = index;
+}
+
+// Delete medicine
+function deleteMedicine(index) {
+  let medicines = JSON.parse(localStorage.getItem('medicines')) || [];
+  medicines.splice(index, 1);
+  localStorage.setItem('medicines', JSON.stringify(medicines));
+  displayMedicines();
+}
+
+// Search/filter
+function searchMedicine() {
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  const list = document.getElementById('medicineList');
+  const items = list.getElementsByTagName('li');
+
+  Array.from(items).forEach(item => {
+    const text = item.innerText.toLowerCase();
+    item.style.display = text.includes(query) ? '' : 'none';
+  });
+}
+
+// Notify user
+function notifyExpiry(name, days) {
+  if (Notification.permission === "granted") {
+    new Notification(`Medicine Expiring Soon`, {
+      body: `${name} will expire in ${days} day(s)`,
+    });
+  }
+}
+
+// Request notification permission
+if ("Notification" in window) Notification.requestPermission();
+
+// Initial display
+displayMedicines();
+
